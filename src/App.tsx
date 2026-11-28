@@ -45,6 +45,8 @@ function validOptions(options: OutputSettings) {
 
 export default function App() {
   const videoWorkspace = useSyncExternalStore(subscribeToWorkspace, inVideoWorkspace);
+  const [openedVideo, setOpenedVideo] = useState(videoWorkspace);
+  if (videoWorkspace && !openedVideo) setOpenedVideo(true);
   const [webp] = useState(canWebp);
   const [mode, setMode] = useState<AppMode>('convert');
   const [output, setOutput] = useState<Record<AppMode, OutputSettings>>(() => ({
@@ -231,21 +233,8 @@ export default function App() {
     if (changes.outputNaming || changes.renamePattern !== undefined) invalidate();
   }} onReset={() => { resetSettings(); invalidate(); }} onClose={() => setShowSettings(false)} />;
 
-  if (videoWorkspace) {
-    return (
-      <div className="app-shell">
-        {header}
-        <Suspense fallback={<p className="workspace" role="status">正在加载视频压缩…</p>}>
-          <VideoWorkbench />
-        </Suspense>
-        {settingsPanel}
-      </div>
-    );
-  }
-
-  return (
-    <div className="app-shell">
-      {header}
+  const imageWorkspace = !videoWorkspace && (
+    <>
       <main className="workspace" data-empty={!items.length || undefined}>
         <section className="upload-zone" data-dragging={dragOver || undefined} aria-label="导入图片"
           onDragEnter={event => {
@@ -359,7 +348,6 @@ export default function App() {
         <CropModal key={crop.id} item={crop} onClose={() => setCropId(undefined)}
           onConfirm={edits => { changeEdits(crop.id, edits); setCropId(undefined); }} />
       </Suspense>}
-      {settingsPanel}
       {presetDialog && <Modal title="保存预设" onClose={() => setPresetDialog(false)} className="settings-modal">
         <form className="modal-form" onSubmit={savePreset}>
           <label>预设名称<input value={presetName} maxLength={32} onChange={event => setPresetName(event.target.value)} required /></label>
@@ -372,6 +360,19 @@ export default function App() {
           <button className="primary" onClick={() => { remove(); setClearDialog(false); setNotice('已清空队列'); }}>清空</button>
         </div>
       </Modal>}
+    </>
+  );
+
+  return (
+    <div className="app-shell">
+      {header}
+      {openedVideo && <div className="video-root" hidden={!videoWorkspace}>
+        <Suspense fallback={<p className="workspace" role="status">正在加载视频压缩…</p>}>
+          <VideoWorkbench visible={videoWorkspace} />
+        </Suspense>
+      </div>}
+      {imageWorkspace}
+      {settingsPanel}
     </div>
   );
 }
