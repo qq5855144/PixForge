@@ -1,6 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { DragEvent, FormEvent } from 'react';
-import { Clipboard, Crop, Download, FolderOpen, Hexagon, ImagePlus, Minimize2,
+import { Clipboard, Crop, Download, Film, FolderOpen, Hexagon, ImagePlus, Minimize2,
   Settings, Share2, Shuffle, Square, Trash2, Upload } from 'lucide-react';
 import { FileList } from '@/components/FileList';
 import { Modal } from '@/components/Modal';
@@ -15,6 +15,16 @@ import type { AppMode, ImageItem, ImageResult, OutputSettings, Preset } from '@/
 
 const CropModal = lazy(() => import('@/components/CropModal'));
 const PreviewModal = lazy(() => import('@/components/PreviewModal'));
+const VideoWorkbench = lazy(() => import('@/components/VideoWorkbench'));
+
+function subscribeToWorkspace(onChange: () => void) {
+  window.addEventListener('hashchange', onChange);
+  return () => window.removeEventListener('hashchange', onChange);
+}
+
+function inVideoWorkspace() {
+  return !androidApp && window.location.hash === '#video';
+}
 const modes = [
   { id: 'convert', icon: Shuffle }, { id: 'compress', icon: Minimize2 }, { id: 'crop', icon: Crop },
 ] as const;
@@ -34,6 +44,7 @@ function validOptions(options: OutputSettings) {
 }
 
 export default function App() {
+  const videoWorkspace = useSyncExternalStore(subscribeToWorkspace, inVideoWorkspace);
   const [webp] = useState(canWebp);
   const [mode, setMode] = useState<AppMode>('convert');
   const [output, setOutput] = useState<Record<AppMode, OutputSettings>>(() => ({
@@ -75,6 +86,7 @@ export default function App() {
   }, [add]);
 
   useEffect(() => {
+    if (videoWorkspace) return;
     const onPaste = (event: ClipboardEvent) => {
       const files = Array.from(event.clipboardData?.files || []);
       if (files.length) {
@@ -84,7 +96,7 @@ export default function App() {
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [importFiles]);
+  }, [importFiles, videoWorkspace]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -200,14 +212,40 @@ export default function App() {
 
   const totalSize = items.reduce((total, item) => total + item.source.size, 0);
 
-  return (
-    <div className="app-shell">
-      <header className="app-header">
-        <div className="header-inner">
-          <div className="brand"><Hexagon size={20} strokeWidth={2.2} />PixForge</div>
+  const header = (
+    <header className="app-header">
+      <div className="header-inner">
+        <div className="brand"><Hexagon size={20} strokeWidth={2.2} />PixForge</div>
+        <div className="header-actions">
+          {!androidApp && (videoWorkspace
+            ? <a className="header-tool" href="#"><ImagePlus size={16} />图片工具</a>
+            : <a className="header-tool" href="#video"><Film size={16} />视频压缩</a>)}
           <button type="button" className="icon-button" aria-label="设置" onClick={() => setShowSettings(true)}><Settings size={20} /></button>
         </div>
-      </header>
+      </div>
+    </header>
+  );
+
+  const settingsPanel = showSettings && <SettingsPanel settings={settings} onUpdate={changes => {
+    updateSettings(changes);
+    if (changes.outputNaming || changes.renamePattern !== undefined) invalidate();
+  }} onReset={() => { resetSettings(); invalidate(); }} onClose={() => setShowSettings(false)} />;
+
+  if (videoWorkspace) {
+    return (
+      <div className="app-shell">
+        {header}
+        <Suspense fallback={<p className="workspace" role="status">正在加载视频压缩…</p>}>
+          <VideoWorkbench />
+        </Suspense>
+        {settingsPanel}
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-shell">
+      {header}
       <main className="workspace" data-empty={!items.length || undefined}>
         <section className="upload-zone" data-dragging={dragOver || undefined} aria-label="导入图片"
           onDragEnter={event => {
@@ -321,10 +359,7 @@ export default function App() {
         <CropModal key={crop.id} item={crop} onClose={() => setCropId(undefined)}
           onConfirm={edits => { changeEdits(crop.id, edits); setCropId(undefined); }} />
       </Suspense>}
-      {showSettings && <SettingsPanel settings={settings} onUpdate={changes => {
-        updateSettings(changes);
-        if (changes.outputNaming || changes.renamePattern !== undefined) invalidate();
-      }} onReset={() => { resetSettings(); invalidate(); }} onClose={() => setShowSettings(false)} />}
+      {settingsPanel}
       {presetDialog && <Modal title="保存预设" onClose={() => setPresetDialog(false)} className="settings-modal">
         <form className="modal-form" onSubmit={savePreset}>
           <label>预设名称<input value={presetName} maxLength={32} onChange={event => setPresetName(event.target.value)} required /></label>
