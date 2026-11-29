@@ -113,6 +113,20 @@ summary::-webkit-details-marker { display: none; }
 }
 .brand { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 670; }
 .brand svg { color: var(--accent); }
+.header-actions { display: flex; align-items: center; gap: 5px; }
+.header-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 8px;
+  border-radius: 10px;
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 620;
+  text-decoration: none;
+}
+.header-tool:hover { background: var(--layer); }
 .workspace, .action-bar {
   width: min(100%, 744px);
   margin-inline: auto;
