@@ -7,6 +7,13 @@ PixForge 是可以在浏览器和 Android 上使用的本地批量图片工作�
 - 每个文件保留原图和可撤销的编辑参数。裁剪、旋转、缩放在导出时一次编码。JPEG 默认清除 EXIF，可按需保留。
 - Android 支持通过系统分享接收图片，通过系统文件选择器保存图片和 ZIP，或向其他应用分享结果。
 
+## 在线体验
+
+- [Cloudflare Pages](https://pixforge-4yu.pages.dev/)
+- [GitHub Pages](https://qq5855144.github.io/PixForge/)
+
+Cloudflare Pages 会在 `main` 分支更新后自动构建并部署。
+
 ## 网页视频压缩
 
 从顶栏进入「视频压缩」，可在支持 WebCodecs 的浏览器中本地压缩 SDR 视频。可以同时添加多个文件，逐个设置或复用一组参数，批量压缩后逐个下载或打包为 ZIP。
@@ -37,5 +44,3 @@ npx cap sync android
 cd android
 bash gradlew assembleDebug
 ```
-
-可体验 [PixForge 网页版](https://qq5855144.github.io/PixForge/)。
